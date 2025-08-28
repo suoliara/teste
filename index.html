@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planner Carvalhos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .celebration-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            min-width: 400px;
+            max-width: 500px;
+            border: 2px solid rgba(255,255,255,0.1);
+            animation: celebrationSlideIn 0.5s ease-out forwards;
+        }
+        
+        @keyframes celebrationSlideIn {
+            0% {
+                transform: translate(-50%, -100%);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes celebrationSlideOut {
+            0% {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -100%);
+                opacity: 0;
+            }
+        }
+        
+        .celebration-emoji {
+            font-size: 3.5rem;
+            animation: celebrationPulse 2s ease-in-out infinite;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+        
+        @keyframes celebrationPulse {
+            0%, 100% { 
+                transform: scale(1); 
+            }
+            50% { 
+                transform: scale(1.1); 
+            }
+        }
+        
+        .celebration-popup h2 {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        
+        .celebration-popup p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1rem;
+            line-height: 1.4;
+            margin: 0;
+        }
+        
+        .celebration-close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.7);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+        
+        .celebration-close-btn:hover {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .confetti {
+            position: fixed;
+            top: -20px;
+            z-index: 999;
+            pointer-events: none;
+            will-change: transform, opacity;
+        }
+        
+        .confetti-circle {
+            border-radius: 50%;
+            animation: confetti-fall-circle var(--duration) linear forwards;
+        }
+        
+        .confetti-square {
+            animation: confetti-fall-square var(--duration) linear forwards;
+        }
+        
+        @keyframes confetti-fall-circle {
+            0% {
+                transform: translateY(-100vh) translateX(0) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            25% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(var(--drift)) rotate(720deg) scale(0.3);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes confetti-fall-square {
+            0% {
+                transform: translateY(-100vh) translateX(0) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            25% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateX(var(--drift)) rotate(900deg) scale(0.2);
+                opacity: 0;
+            }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            color: white;
+            font-weight: 500;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            background-color: #10b981;
+        }
+        
+        .notification.error {
+            background-color: #ef4444;
+        }
+        
+        .notification.warning {
+            background-color: #f59e0b;
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            transform: scale(0.95);
+            transition: transform 0.2s ease-out;
+        }
+        
+        .modal-content.show {
+            transform: scale(1);
+        }
+        
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+        }
+        
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 50%;
+            left: 50%;
+            margin-left: -8px;
+            margin-top: -8px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <div class="gradient-bg text-white p-6">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex justify-between items-center">
+                <h1 class="text-3xl font-bold">💰 Planner Carvalhos</h1>
+                <div class="flex items-center space-x-4">
+                    <button onclick="previousMonth()" class="bg-white/20 hover:bg-white/30 p-2 rounded-lg transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <button onclick="openMonthSelector()" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg font-semibold transition-all" id="currentMonth">
+                        Agosto/2025
+                    </button>
+                    <button onclick="nextMonth()" class="bg-white/20 hover:bg-white/30 p-2 rounded-lg transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-6">
+        <!-- Dashboard Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Saldo Atual -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-gray-600 font-medium">Saldo Atual</h3>
+                    <button onclick="openIncomeModal()" class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-lg transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="text-2xl font-bold mb-2" id="currentBalance">R$ 0,00</div>
+            </div>
+
+            <!-- A Receber -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <h3 class="text-gray-600 font-medium mb-4">A Receber</h3>
+                <div class="text-2xl font-bold text-blue-600" id="toReceive">R$ 0,00</div>
+                <div class="text-sm text-gray-500 mt-2" id="toReceiveDetails"></div>
+            </div>
+
+            <!-- Gastos do Mês -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <h3 class="text-gray-600 font-medium mb-4">Gastos do Mês</h3>
+                <div class="text-2xl font-bold text-red-600" id="monthExpenses">R$ 0,00</div>
+            </div>
+
+            <!-- Controle de Parcelas -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <h3 class="text-gray-600 font-medium mb-4">Controle de Parcelas</h3>
+                <div class="text-2xl font-bold text-orange-600" id="activeInstallments">0 ativa</div>
+                <button onclick="openInstallmentsModal()" class="text-blue-500 hover:text-blue-600 text-sm mt-2 transition-all">Ver parcelamentos</button>
+            </div>
+        </div>
+
+        <!-- Quick Expense Form -->
+        <div class="bg-white rounded-xl card-shadow p-6 mb-8">
+            <h3 class="text-xl font-semibold mb-4">Incluir Despesa</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Valor</label>
+                    <input type="text" id="quickExpenseValue" placeholder="R$ 0,00" class="w-full border border-gray-300 rounded-lg px-3 py-2" oninput="formatCurrency(this); updateQuickYourPortion()" onkeypress="handleEnterKey(event, 'saveQuickExpense')">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Categoria</label>
+                    <select id="quickExpenseCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-red-500">
+                        <option value="">Selecionar categoria</option>
+                        <option value="Cartão Inter">💳 Cartão Inter</option>
+                        <option value="Cartão Mais">💳 Cartão Mais</option>
+                        <option value="Cartão Nubank">💳 Cartão Nubank</option>
+                        <option value="Outros">📝 Outros</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Quem fez</label>
+                    <input type="text" id="quickExpensePerson" placeholder="Opcional" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Tipo</label>
+                    <div class="relative">
+                        <button type="button" id="quickExpenseType" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-left bg-white hover:bg-gray-50 cursor-pointer" onclick="toggleQuickTypeDropdown()">
+                            <span id="quickTypeDisplay">Selecionar tipo</span>
+                            <svg class="w-4 h-4 float-right mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="quickTypeDropdown" class="hidden absolute top-full left-0 right-0 bg-white border border-gray-300 rounded-lg mt-1 z-50 shadow-lg max-h-40 overflow-y-auto">
+                            <label class="flex items-center p-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" id="quickTypeFixed" class="mr-2" onchange="updateQuickTypeDisplay()">
+                                <span>Fixa</span>
+                            </label>
+                            <label class="flex items-center p-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" id="quickTypeInstallment" onchange="toggleQuickInstallmentOptions(); updateQuickTypeDisplay()" class="mr-2">
+                                <span>Parcelada</span>
+                            </label>
+                            <label class="flex items-center p-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" id="quickTypeShared" onchange="toggleQuickSharedOptions(); updateQuickTypeDisplay()" class="mr-2">
+                                <span>Compartilhada</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Observação</label>
+                    <input type="text" id="quickExpenseNote" placeholder="Ex: Mercado" class="w-full border border-gray-300 rounded-lg px-3 py-2" onkeypress="handleEnterKey(event, 'saveQuickExpense')">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="saveQuickExpense()" class="w-full bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg font-semibold transition-all">
+                        Adicionar
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div id="quickInstallmentOptions" class="hidden">
+                    <label class="block text-sm font-medium mb-1">Número de parcelas</label>
+                    <input type="number" id="quickInstallmentCount" min="2" max="60" placeholder="12" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div id="quickSharedOptions" class="hidden space-y-3">
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <div class="text-sm text-blue-700">
+                            <strong>💡 Despesa Compartilhada:</strong><br>
+                            Escolha como dividir a despesa entre as pessoas envolvidas.
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Tipo de Divisão</label>
+                        <select id="quickSharedType" onchange="toggleQuickSharedType()" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="equal">Divisão Igual (meio a meio)</option>
+                            <option value="proportional">Divisão Proporcional</option>
+                        </select>
+                    </div>
+                    <div id="quickEqualOptions">
+                        <label class="block text-sm font-medium mb-2">Pessoas para compartilhar</label>
+                        <div id="quickEqualPeople" class="space-y-2">
+                        </div>
+                        <button type="button" onclick="addQuickEqualPerson()" class="text-blue-500 hover:text-blue-600 text-sm mt-2">+ Adicionar pessoa</button>
+                        <div class="text-xs text-gray-500 mt-2">O valor será dividido igualmente entre vocês e todas as pessoas listadas</div>
+                    </div>
+                    <div id="quickProportionalOptions" class="hidden">
+                        <label class="block text-sm font-medium mb-2">Valores por pessoa</label>
+                        <div id="quickProportionalPeople" class="space-y-2">
+                        </div>
+                        <button type="button" onclick="addQuickProportionalPerson()" class="text-blue-500 hover:text-blue-600 text-sm mt-2">+ Adicionar pessoa</button>
+                        <div id="quickYourPortion" class="text-sm text-green-600 mt-2 font-medium"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Últimos Lançamentos -->
+        <div class="bg-white rounded-xl card-shadow p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-semibold">Últimos Lançamentos</h3>
+                <div class="flex space-x-2">
+                    <select id="categoryFilter" onchange="filterTransactions()" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        <option value="">📂 Todas as categorias</option>
+                        <option value="Cartão Inter">💳 Cartão Inter</option>
+                        <option value="Cartão Mais">💳 Cartão Mais</option>
+                        <option value="Cartão Nubank">💳 Cartão Nubank</option>
+                        <option value="Outros">📝 Outros</option>
+                    </select>
+                    <select id="typeFilter" onchange="filterTransactions()" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        <option value="">🏷️ Todos os tipos</option>
+                        <option value="Fixa">📌 Fixa</option>
+                        <option value="Parcelada">📊 Parcelada</option>
+                        <option value="Compartilhada">👥 Compartilhada</option>
+                    </select>
+                    <button onclick="clearFilters()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 rounded-lg transition-all">
+                        🔄 Limpar
+                    </button>
+                </div>
+            </div>
+            <div id="transactionsList" class="space-y-3">
+                <div class="text-gray-500 text-center py-8">Nenhum lançamento ainda</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Month Selector Modal -->
+    <div id="monthSelectorModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 modal-content">
+            <h3 class="text-xl font-semibold mb-4">Selecionar Mês e Ano</h3>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <select id="monthSelect" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <option value="0">Janeiro</option>
+                    <option value="1">Fevereiro</option>
+                    <option value="2">Março</option>
+                    <option value="3">Abril</option>
+                    <option value="4">Maio</option>
+                    <option value="5">Junho</option>
+                    <option value="6">Julho</option>
+                    <option value="7" selected>Agosto</option>
+                    <option value="8">Setembro</option>
+                    <option value="9">Outubro</option>
+                    <option value="10">Novembro</option>
+                    <option value="11">Dezembro</option>
+                </select>
+                <select id="yearSelect" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <!-- Years will be populated by JavaScript -->
+                </select>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="closeMonthSelector()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg transition-all">Cancelar</button>
+                <button onclick="selectMonth()" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition-all">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Income Modal -->
+    <div id="incomeModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 max-h-96 overflow-y-auto modal-content" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-semibold mb-4">💰 Inserir Receitas</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Salário Suellen</label>
+                    <input type="text" id="salaryS" placeholder="R$ 0,00" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500" oninput="formatCurrency(this)" onkeypress="handleEnterKey(event, 'saveIncome')">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Salário Leonardo</label>
+                    <input type="text" id="salaryL" placeholder="R$ 0,00" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500" oninput="formatCurrency(this)" onkeypress="handleEnterKey(event, 'saveIncome')">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Outras Receitas</label>
+                    <div id="otherIncomes" class="space-y-2">
+                        <div class="flex space-x-2">
+                            <input type="text" placeholder="Descrição" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                            <input type="text" placeholder="R$ 0,00" class="w-24 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500" oninput="formatCurrency(this)">
+                        </div>
+                    </div>
+                    <button onclick="addIncomeField()" class="text-blue-500 hover:text-blue-600 text-sm mt-2 transition-colors">+ Adicionar receita</button>
+                </div>
+            </div>
+            <div class="flex space-x-3 mt-6">
+                <button onclick="closeIncomeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg transition-all">Cancelar</button>
+                <button id="saveIncomeBtn" onclick="saveIncome()" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg transition-all">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expense Modal -->
+    <div id="expenseModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50" onclick="closeExpenseModalOnOutsideClick(event)">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 max-h-96 overflow-y-auto modal-content" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-semibold mb-4">💳 <span id="expenseModalTitle">Incluir Despesa</span></h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Valor</label>
+                    <input type="text" id="expenseValue" placeholder="R$ 0,00" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-red-500" oninput="formatCurrency(this); updateYourPortion()" onkeypress="handleEnterKey(event, 'saveExpense')">
+                    <div class="text-xs text-gray-500 mt-1">💡 Dica: Digite R$ 0,00 para remover a despesa</div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Categoria</label>
+                    <select id="expenseCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-red-500">
+                        <option value="">Selecionar categoria</option>
+                        <option value="Cartão Inter">💳 Cartão Inter</option>
+                        <option value="Cartão Mais">💳 Cartão Mais</option>
+                        <option value="Cartão Nubank">💳 Cartão Nubank</option>
+                        <option value="Outros">📝 Outros</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Quem fez (opcional)</label>
+                    <input type="text" id="expensePerson" placeholder="Nome da pessoa" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-red-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Tipo de Despesa</label>
+                    <div class="relative">
+                        <button type="button" id="expenseTypeSelect" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-left bg-white hover:bg-gray-50 cursor-pointer" onclick="toggleExpenseTypeDropdown()">
+                            <span id="expenseTypeDisplay">Selecionar tipo</span>
+                            <svg class="w-4 h-4 float-right mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="expenseTypeDropdown" class="hidden absolute top-full left-0 right-0 bg-white border border-gray-300 rounded-lg mt-1 z-50 shadow-lg max-h-40 overflow-y-auto">
+                            <label class="flex items-center p-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" id="typeFixed" class="mr-2" onchange="updateExpenseTypeDisplay()">
+                                <span>Fixa</span>
+                            </label>
+                            <label class="flex items-center p-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" id="typeInstallment" onchange="updateExpenseTypeDisplay()" class="mr-2">
+                                <span>Parcelada</span>
+                            </label>
+                            <label class="flex items-center p-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" id="typeShared" onchange="updateExpenseTypeDisplay()" class="mr-2">
+                                <span>Compartilhada</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div id="sharedOptions" class="hidden">
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
+                        <div class="text-sm text-blue-700">
+                            <strong>💡 Despesa Compartilhada:</strong><br>
+                            Escolha como dividir a despesa entre as pessoas envolvidas.
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Tipo de Divisão</label>
+                        <select id="sharedType" onchange="toggleSharedType()" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="equal">Divisão Igual (meio a meio)</option>
+                            <option value="proportional">Divisão Proporcional</option>
+                        </select>
+                    </div>
+                    <div id="equalOptions">
+                        <label class="block text-sm font-medium mb-2">Pessoas para compartilhar</label>
+                        <div id="equalPeople" class="space-y-2">
+                        </div>
+                        <button type="button" onclick="addEqualPerson()" class="text-blue-500 hover:text-blue-600 text-sm mt-2">+ Adicionar pessoa</button>
+                        <div class="text-xs text-gray-500 mt-2">O valor será dividido igualmente entre vocês e todas as pessoas listadas</div>
+                    </div>
+                    <div id="proportionalOptions" class="hidden">
+                        <label class="block text-sm font-medium mb-2">Valores por pessoa</label>
+                        <div id="proportionalPeople" class="space-y-2">
+                        </div>
+                        <button type="button" onclick="addProportionalPerson()" class="text-blue-500 hover:text-blue-600 text-sm mt-2">+ Adicionar pessoa</button>
+                        <div id="yourPortion" class="text-sm text-green-600 mt-2 font-medium"></div>
+                    </div>
+                </div>
+                <div id="installmentOptions" class="hidden">
+                    <label class="block text-sm font-medium mb-2">Número de parcelas</label>
+                    <input type="number" id="installmentCount" min="2" max="60" placeholder="12" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Observação</label>
+                    <input type="text" id="expenseNote" placeholder="Ex: Mercado, Farmácia" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+            </div>
+            <div class="flex space-x-3 mt-6">
+                <button type="button" onclick="closeExpenseModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg transition-all">Cancelar</button>
+                <button type="button" id="saveExpenseBtn" onclick="saveExpense()" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg transition-all">
+                    <span id="saveExpenseBtnText">Salvar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Installments Modal -->
+    <div id="installmentsModal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-96 overflow-y-auto modal-content">
+            <h3 class="text-xl font-semibold mb-4">📊 Parcelamentos Ativos</h3>
+            <div id="installmentsList" class="space-y-3">
+                <div class="text-gray-500 text-center py-8">Nenhum parcelamento ativo</div>
+            </div>
+            <div class="flex justify-end mt-6">
+                <button onclick="closeInstallmentsModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-700 px-6 py-2 rounded-lg transition-all">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Celebration Popup -->
+    <div id="celebrationPopup" class="hidden">
+        <div class="celebration-popup">
+            <button class="celebration-close-btn" onclick="closeCelebrationPopup()">×</button>
+            <div class="celebration-emoji" id="celebrationEmoji">🎉</div>
+            <h2 id="celebrationTitle">Parabéns!</h2>
+            <p id="celebrationMessage">Você quitou um parcelamento!</p>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <script>
+        // Global variables
+        let currentDate = new Date();
+        let data = {
+            incomes: {},
+            expenses: {},
+            installments: []
+        };
+        
+        // Initialize data structure if needed
+        function initializeData() {
+            if (!data.incomes) data.incomes = {};
+            if (!data.expenses) data.expenses = {};
+            if (!data.installments) data.installments = [];
+        }
+
+        // Notification system
+        function showNotification(message, type = 'success', duration = 3000) {
+            const container = document.getElementById('notificationContainer');
+            if (!container) return;
+            
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            
+            container.appendChild(notification);
+            
+            // Trigger animation
+            setTimeout(() => notification.classList.add('show'), 100);
+            
+            // Auto remove
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        container.removeChild(notification);
+                    }
+                }, 300);
+            }, duration);
+        }
+
+        // Loading state management
+        function setButtonLoading(buttonId, loading = true) {
+            const button = document.getElementById(buttonId);
+            if (!button) return;
+            
+            if (loading) {
+                button.classList.add('btn-loading');
+                button.disabled = true;
+            } else {
+                button.classList.remove('btn-loading');
+                button.disabled = false;
+            }
+        }
+
+        // Modal animation helpers
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            
+            const content = modal.querySelector('.modal-content');
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => {
+                if (content) content.classList.add('show');
+            }, 10);
+        }
+
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            
+            const content = modal.querySelector('.modal-content');
+            
+            if (content) content.classList.remove('show');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        // Clear filters function
+        function clearFilters() {
+            const categoryFilter = document.getElementById('categoryFilter');
+            const typeFilter = document.getElementById('typeFilter');
+            
+            if (categoryFilter) categoryFilter.value = '';
+            if (typeFilter) typeFilter.value = '';
+            
+            filterTransactions();
+            showNotification('Filtros limpos!', 'success', 2000);
+        }
+
+        // Enhanced celebration messages
+        const celebrationMessages = [
+            { emoji: "🥳", title: "Parabéns!", message: "Essa parcela foi a última. Agora é só alegria (e menos boletos)!" },
+            { emoji: "💪", title: "Vitória!", message: "Você venceu o parcelamento! Que venham novos sonhos (sem juros, de preferência)." },
+            { emoji: "🎮", title: "Game Over!", message: "Fim de jogo para esse parcelamento. Vitória sua, derrota dos boletos!" },
+            { emoji: "🚀", title: "Liberdade!", message: "Adeus, parcelas! Olá, liberdade financeira (ou quase)!" },
+            { emoji: "🧘‍♀️", title: "Leveza!", message: "Mais um parcelamento finalizado com sucesso. Você está oficialmente mais leve!" }
+        ];
+
+        // Data persistence
+        function saveData() {
+            try {
+                localStorage.setItem('plannerData', JSON.stringify(data));
+            } catch (error) {
+                console.error('Error saving data:', error);
+                showNotification('Erro ao salvar dados', 'error');
+            }
+        }
+
+        function loadData() {
+            try {
+                const savedData = localStorage.getItem('plannerData');
+                if (savedData) {
+                    const parsedData = JSON.parse(savedData);
+                    if (parsedData && typeof parsedData === 'object') {
+                        data = {
+                            incomes: parsedData.incomes || {},
+                            expenses: parsedData.expenses || {},
+                            installments: Array.isArray(parsedData.installments) ? parsedData.installments : []
+                        };
+                        
+                        // Clean invalid installments
+                        data.installments = data.installments.filter(installment => 
+                            installment && 
+                            installment.id && 
+                            installment.startDate && 
+                            installment.installments && 
+                            typeof installment.installments === 'number' &&
+                            installment.installments > 0 &&
+                            installment.totalValue &&
+                            typeof installment.totalValue === 'number' &&
+                            installment.totalValue > 0
+                        );
+                    } else {
+                        initializeData();
+                    }
+                } else {
+                    initializeData();
+                }
+                updateDisplay();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showNotification('Erro ao carregar dados - dados corrompidos foram limpos', 'warning');
+                initializeData();
+                updateDisplay();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            populateYearSelect();
+            checkMonthChange();
+            loadData();
+            
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(event) {
+                const quickDropdown = document.getElementById('quickTypeDropdown');
+                const quickButton = document.getElementById('quickExpenseType');
+                if (quickDropdown && quickButton && !quickButton.contains(event.target) && !quickDropdown.contains(event.target)) {
+                    quickDropdown.classList.add('hidden');
+                }
+                
+                const expenseDropdown = document.getElementById('expenseTypeDropdown');
+                const expenseButton = document.getElementById('expenseTypeSelect');
+                if (expenseDropdown && expenseButton && !expenseButton.contains(event.target) && !expenseDropdown.contains(event.target)) {
+                    expenseDropdown.classList.add('hidden');
+                }
+            });
+        });
+
+        function checkMonthChange() {
+            const today = new Date();
+            const lastUsed = localStorage.getItem('lastUsedDate');
+            
+            if (lastUsed) {
+                const lastDate = new Date(lastUsed);
+                const lastMonth = lastDate.getMonth();
+                const lastYear = lastDate.getFullYear();
+                const currentMonth = today.getMonth();
+                const currentYear = today.getFullYear();
+                
+                if (currentYear > lastYear || (currentYear === lastYear && currentMonth > lastMonth)) {
+                    currentDate = new Date(currentYear, currentMonth, 1);
+                } else {
+                    currentDate = new Date(lastYear, lastMonth, 1);
+                }
+            } else {
+                currentDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            }
+            
+            localStorage.setItem('lastUsedDate', today.toISOString());
+            updateDisplay();
+        }
+
+        function populateYearSelect() {
+            const yearSelect = document.getElementById('yearSelect');
+            if (!yearSelect) return;
+            
+            const currentYear = new Date().getFullYear();
+            for (let year = currentYear; year <= 2050; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                if (year === currentYear) option.selected = true;
+                yearSelect.appendChild(option);
+            }
+        }
+
+        function getMonthKey() {
+            return `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
+        }
+
+        function previousMonth() {
+            const today = new Date();
+            const minDate = new Date(today.getFullYear(), today.getMonth() - 12, 1);
+            
+            if (currentDate > minDate) {
+                currentDate.setMonth(currentDate.getMonth() - 1);
+                updateDisplay();
+            }
+        }
+
+        function nextMonth() {
+            if (currentDate.getFullYear() === 2050 && currentDate.getMonth() === 11) return;
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            updateDisplay();
+        }
+
+        function openMonthSelector() {
+            const monthSelect = document.getElementById('monthSelect');
+            const yearSelect = document.getElementById('yearSelect');
+            
+            if (monthSelect) monthSelect.value = currentDate.getMonth();
+            if (yearSelect) yearSelect.value = currentDate.getFullYear();
+            
+            showModal('monthSelectorModal');
+        }
+
+        function closeMonthSelector() {
+            hideModal('monthSelectorModal');
+        }
+
+        function selectMonth() {
+            const monthSelect = document.getElementById('monthSelect');
+            const yearSelect = document.getElementById('yearSelect');
+            
+            if (monthSelect && yearSelect) {
+                const month = parseInt(monthSelect.value);
+                const year = parseInt(yearSelect.value);
+                currentDate = new Date(year, month, 1);
+                updateDisplay();
+            }
+            closeMonthSelector();
+        }
+
+        function updateDisplay() {
+            const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
+                               'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            const monthName = monthNames[currentDate.getMonth()];
+            const year = currentDate.getFullYear();
+            
+            const currentMonthElement = document.getElementById('currentMonth');
+            if (currentMonthElement) {
+                currentMonthElement.textContent = `${monthName}/${year}`;
+            }
+            
+            calculateBalances();
+            updateTransactionsList();
+            updateInstallments();
+            checkCompletedInstallments();
+        }
+
+        function formatCurrency(input) {
+            if (!input) return;
+            
+            let value = input.value.replace(/\D/g, '');
+            if (value === '') {
+                input.value = '';
+                return;
+            }
+            
+            value = (parseInt(value) / 100).toFixed(2);
+            value = value.replace('.', ',');
+            value = value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            input.value = 'R$ ' + value;
+        }
+
+        function parseCurrency(value) {
+            if (!value) return 0;
+            return parseFloat(value.replace(/[R$\s.]/g, '').replace(',', '.')) || 0;
+        }
+
+        function handleEnterKey(event, functionName) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (functionName === 'saveQuickExpense') {
+                    saveQuickExpense();
+                } else if (functionName === 'saveExpense') {
+                    saveExpense();
+                } else if (functionName === 'saveIncome') {
+                    saveIncome();
+                }
+            }
+        }
+
+        // Shared expense functions
+        function toggleQuickSharedType() {
+            const sharedType = document.getElementById('quickSharedType');
+            const equalOptions = document.getElementById('quickEqualOptions');
+            const proportionalOptions = document.getElementById('quickProportionalOptions');
+            
+            if (!sharedType || !equalOptions || !proportionalOptions) return;
+            
+            if (sharedType.value === 'proportional') {
+                equalOptions.classList.add('hidden');
+                proportionalOptions.classList.remove('hidden');
+                updateQuickYourPortion();
+            } else {
+                equalOptions.classList.remove('hidden');
+                proportionalOptions.classList.add('hidden');
+            }
+        }
+
+        function toggleSharedType() {
+            const sharedType = document.getElementById('sharedType');
+            const equalOptions = document.getElementById('equalOptions');
+            const proportionalOptions = document.getElementById('proportionalOptions');
+            
+            if (!sharedType || !equalOptions || !proportionalOptions) return;
+            
+            if (sharedType.value === 'proportional') {
+                equalOptions.classList.add('hidden');
+                proportionalOptions.classList.remove('hidden');
+                updateYourPortion();
+            } else {
+                equalOptions.classList.remove('hidden');
+                proportionalOptions.classList.add('hidden');
+            }
+        }
+
+        function addQuickEqualPerson() {
+            const container = document.getElementById('quickEqualPeople');
+            if (!container) return;
+            
+            const div = document.createElement('div');
+            div.className = 'flex space-x-2';
+            div.innerHTML = `
+                <input type="text" placeholder="Nome da pessoa" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-600 px-2">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function addQuickProportionalPerson() {
+            const container = document.getElementById('quickProportionalPeople');
+            if (!container) return;
+            
+            const div = document.createElement('div');
+            div.className = 'flex space-x-2';
+            div.innerHTML = `
+                <input type="text" placeholder="Nome da pessoa" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                <input type="text" placeholder="R$ 0,00" class="w-24 border border-gray-300 rounded-lg px-3 py-2" oninput="formatCurrency(this); updateQuickYourPortion()">
+                <button type="button" onclick="this.parentElement.remove(); updateQuickYourPortion()" class="text-red-500 hover:text-red-600 px-2">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function addEqualPerson() {
+            const container = document.getElementById('equalPeople');
+            if (!container) return;
+            
+            const div = document.createElement('div');
+            div.className = 'flex space-x-2';
+            div.innerHTML = `
+                <input type="text" placeholder="Nome da pessoa" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-600 px-2">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function addProportionalPerson() {
+            const container = document.getElementById('proportionalPeople');
+            if (!container) return;
+            
+            const div = document.createElement('div');
+            div.className = 'flex space-x-2';
+            div.innerHTML = `
+                <input type="text" placeholder="Nome da pessoa" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                <input type="text" placeholder="R$ 0,00" class="w-24 border border-gray-300 rounded-lg px-3 py-2" oninput="formatCurrency(this); updateYourPortion()">
+                <button type="button" onclick="this.parentElement.remove(); updateYourPortion()" class="text-red-500 hover:text-red-600 px-2">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function updateQuickYourPortion() {
+            const totalValueElement = document.getElementById('quickExpenseValue');
+            const portionElement = document.getElementById('quickYourPortion');
+            
+            if (!totalValueElement || !portionElement) return;
+            
+            const totalValue = parseCurrency(totalValueElement.value);
+            const proportionalPeople = document.querySelectorAll('#quickProportionalPeople .flex');
+            let othersTotal = 0;
+            
+            proportionalPeople.forEach(row => {
+                const valueInput = row.querySelector('input[placeholder="R$ 0,00"]');
+                if (valueInput && valueInput.value) {
+                    othersTotal += parseCurrency(valueInput.value);
+                }
+            });
+            
+            const yourPortion = totalValue - othersTotal;
+            
+            if (totalValue > 0) {
+                if (yourPortion >= 0) {
+                    portionElement.textContent = `Sua parte: R$ ${yourPortion.toFixed(2).replace('.', ',')}`;
+                    portionElement.className = 'text-sm text-green-600 mt-2 font-medium';
+                } else {
+                    portionElement.textContent = `Erro: Valores excedem o total em R$ ${Math.abs(yourPortion).toFixed(2).replace('.', ',')}`;
+                    portionElement.className = 'text-sm text-red-600 mt-2 font-medium';
+                }
+            } else {
+                portionElement.textContent = '';
+            }
+        }
+
+        function updateYourPortion() {
+            const totalValueElement = document.getElementById('expenseValue');
+            const portionElement = document.getElementById('yourPortion');
+            
+            if (!totalValueElement || !portionElement) return;
+            
+            const totalValue = parseCurrency(totalValueElement.value);
+            const proportionalPeople = document.querySelectorAll('#proportionalPeople .flex');
+            let othersTotal = 0;
+            
+            proportionalPeople.forEach(row => {
+                const valueInput = row.querySelector('input[placeholder="R$ 0,00"]');
+                if (valueInput && valueInput.value) {
+                    othersTotal += parseCurrency(valueInput.value);
+                }
+            });
+            
+            const yourPortion = totalValue - othersTotal;
+            
+            if (totalValue > 0) {
+                if (yourPortion >= 0) {
+                    portionElement.textContent = `Sua parte: R$ ${yourPortion.toFixed(2).replace('.', ',')}`;
+                    portionElement.className = 'text-sm text-green-600 mt-2 font-medium';
+                } else {
+                    portionElement.textContent = `Erro: Valores excedem o total em R$ ${Math.abs(yourPortion).toFixed(2).replace('.', ',')}`;
+                    portionElement.className = 'text-sm text-red-600 mt-2 font-medium';
+                }
+            } else {
+                portionElement.textContent = '';
+            }
+        }
+
+        function calculateBalances() {
+            const monthKey = getMonthKey();
+            const incomes = data.incomes[monthKey] || {};
+            const expenses = data.expenses[monthKey] || [];
+            
+            // Calculate total income
+            let totalIncome = (incomes.salaryS || 0) + (incomes.salaryL || 0);
+            if (incomes.others && Array.isArray(incomes.others)) {
+                totalIncome += incomes.others.reduce((sum, item) => sum + (item.value || 0), 0);
+            }
+            
+            // Calculate total month expenses and receivables by person
+            let totalMonthExpenses = 0; // Total de todos os gastos do mês
+            let receivablesByPerson = {};
+            
+            expenses.forEach(expense => {
+                // Sempre adiciona ao total de gastos do mês
+                totalMonthExpenses += expense.value || 0;
+                
+                if (expense.type && expense.type.includes('Compartilhada')) {
+                    if (expense.sharedData) {
+                        if (expense.sharedData.type === 'equal' && expense.sharedData.people) {
+                            const eachPersonPart = expense.value / (expense.sharedData.people.length + 1);
+                            
+                            expense.sharedData.people.forEach(person => {
+                                if (person && person !== 'Suellen' && person !== 'Leonardo') {
+                                    if (!receivablesByPerson[person]) {
+                                        receivablesByPerson[person] = 0;
+                                    }
+                                    receivablesByPerson[person] += eachPersonPart;
+                                }
+                            });
+                        } else if (expense.sharedData.type === 'proportional' && expense.sharedData.people) {
+                            expense.sharedData.people.forEach(personData => {
+                                if (personData && personData.value) {
+                                    if (personData.name && personData.name !== 'Suellen' && personData.name !== 'Leonardo') {
+                                        if (!receivablesByPerson[personData.name]) {
+                                            receivablesByPerson[personData.name] = 0;
+                                        }
+                                        receivablesByPerson[personData.name] += personData.value;
+                                    }
+                                }
+                            });
+                        }
+                    }
+                } else if (expense.person && expense.person !== 'Suellen' && expense.person !== 'Leonardo') {
+                    if (!receivablesByPerson[expense.person]) {
+                        receivablesByPerson[expense.person] = 0;
+                    }
+                    receivablesByPerson[expense.person] += expense.value || 0;
+                }
+            });
+            
+            // Add installment expenses for current month
+            if (data.installments && Array.isArray(data.installments)) {
+                data.installments.forEach(installment => {
+                    if (!installment || !installment.startDate || !installment.installments) {
+                        return;
+                    }
+                    
+                    if (isInstallmentActiveInMonth(installment, currentDate)) {
+                        const installmentValue = getInstallmentValueForMonth(installment, currentDate);
+                        
+                        if (installmentValue <= 0) {
+                            return;
+                        }
+                        
+                        // Sempre adiciona ao total de gastos do mês
+                        totalMonthExpenses += installmentValue;
+                        
+                        if (installment.sharedData) {
+                            if (installment.sharedData.type === 'equal' && installment.sharedData.people && Array.isArray(installment.sharedData.people)) {
+                                const eachPersonPart = installmentValue / (installment.sharedData.people.length + 1);
+                                
+                                installment.sharedData.people.forEach(person => {
+                                    if (person && typeof person === 'string' && person !== 'Suellen' && person !== 'Leonardo') {
+                                        if (!receivablesByPerson[person]) {
+                                            receivablesByPerson[person] = 0;
+                                        }
+                                        receivablesByPerson[person] += eachPersonPart;
+                                    }
+                                });
+                            } else if (installment.sharedData.type === 'proportional' && installment.sharedData.people && Array.isArray(installment.sharedData.people)) {
+                                installment.sharedData.people.forEach(personData => {
+                                    if (personData && personData.value && typeof personData.value === 'number' && installment.totalValue > 0) {
+                                        const personInstallmentValue = (personData.value / installment.totalValue) * installmentValue;
+                                        if (personData.name && typeof personData.name === 'string' && personData.name !== 'Suellen' && personData.name !== 'Leonardo') {
+                                            if (!receivablesByPerson[personData.name]) {
+                                                receivablesByPerson[personData.name] = 0;
+                                            }
+                                            receivablesByPerson[personData.name] += personInstallmentValue;
+                                        }
+                                    }
+                                });
+                            }
+                        } else if (installment.person && typeof installment.person === 'string' && installment.person !== 'Suellen' && installment.person !== 'Leonardo') {
+                            if (!receivablesByPerson[installment.person]) {
+                                receivablesByPerson[installment.person] = 0;
+                            }
+                            receivablesByPerson[installment.person] += installmentValue;
+                        }
+                    }
+                });
+            }
+            
+            const totalToReceive = Object.values(receivablesByPerson).reduce((sum, value) => sum + value, 0);
+            // Nova fórmula: Saldo Atual = Receitas - Gastos do Mês + A Receber
+            const currentBalance = totalIncome - totalMonthExpenses + totalToReceive;
+            
+            // Update display with color coding for balance
+            const balanceElement = document.getElementById('currentBalance');
+            if (balanceElement) {
+                balanceElement.textContent = `R$ ${currentBalance.toFixed(2).replace('.', ',')}`;
+                
+                if (currentBalance >= 500) {
+                    balanceElement.className = 'text-2xl font-bold mb-2 text-green-600';
+                } else if (currentBalance >= 300) {
+                    balanceElement.className = 'text-2xl font-bold mb-2 text-yellow-600';
+                } else if (currentBalance >= 100) {
+                    balanceElement.className = 'text-2xl font-bold mb-2 text-orange-600';
+                } else {
+                    balanceElement.className = 'text-2xl font-bold mb-2 text-red-600';
+                }
+            }
+            
+            const toReceiveElement = document.getElementById('toReceive');
+            if (toReceiveElement) {
+                toReceiveElement.textContent = `R$ ${totalToReceive.toFixed(2).replace('.', ',')}`;
+            }
+            
+            const monthExpensesElement = document.getElementById('monthExpenses');
+            if (monthExpensesElement) {
+                monthExpensesElement.textContent = `R$ ${totalMonthExpenses.toFixed(2).replace('.', ',')}`;
+            }
+            
+            // Update receivables details
+            const receivablesDetails = document.getElementById('toReceiveDetails');
+            if (receivablesDetails) {
+                if (Object.keys(receivablesByPerson).length > 0) {
+                    const detailsHTML = Object.entries(receivablesByPerson)
+                        .map(([person, amount]) => `<div>${person}: R$ ${amount.toFixed(2).replace('.', ',')}</div>`)
+                        .join('');
+                    receivablesDetails.innerHTML = detailsHTML;
+                } else {
+                    receivablesDetails.innerHTML = '';
+                }
+            }
+        }
+
+        function getMonthsElapsed(startDate, currentDate) {
+            const start = new Date(startDate);
+            const current = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+            const startMonth = new Date(start.getFullYear(), start.getMonth(), 1);
+            return (current.getFullYear() - startMonth.getFullYear()) * 12 + (current.getMonth() - startMonth.getMonth());
+        }
+
+        function checkCompletedInstallments() {
+            if (!data.installments || !Array.isArray(data.installments)) {
+                return;
+            }
+            
+            const currentMonthKey = getMonthKey();
+            const completedInstallments = [];
+            
+            data.installments.forEach((installment, index) => {
+                if (!installment || !installment.startDate || !installment.installments) {
+                    return;
+                }
+                
+                const monthsElapsed = getMonthsElapsed(installment.startDate, currentDate);
+                
+                if (monthsElapsed === installment.installments - 1 && isInstallmentActiveInMonth(installment, currentDate)) {
+                    const celebrationKey = `${installment.id}-${currentMonthKey}`;
+                    
+                    if (!installment.celebrationsShown) {
+                        installment.celebrationsShown = [];
+                    }
+                    
+                    if (!installment.celebrationsShown.includes(celebrationKey)) {
+                        completedInstallments.push(installment);
+                        installment.celebrationsShown.push(celebrationKey);
+                    }
+                }
+            });
+            
+            if (completedInstallments.length > 0) {
+                showCelebrationPopup();
+                saveData();
+            }
+        }
+
+        function getActiveInstallments() {
+            if (!data.installments || !Array.isArray(data.installments)) {
+                return [];
+            }
+            
+            return data.installments.filter(installment => {
+                if (!installment || !installment.startDate || !installment.installments) {
+                    return false;
+                }
+                return isInstallmentActiveInMonth(installment, currentDate);
+            });
+        }
+
+        function createConfetti() {
+            const colors = [
+                '#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
+                '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE'
+            ];
+            const shapes = ['circle', 'square'];
+            const confettiCount = 100;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                const shape = shapes[Math.floor(Math.random() * shapes.length)];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const size = Math.random() * 16 + 8;
+                const duration = Math.random() * 3 + 4;
+                const delay = Math.random() * 0.5;
+                const drift = (Math.random() - 0.5) * 200;
+                
+                confetti.className = `confetti confetti-${shape}`;
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.setProperty('--duration', duration + 's');
+                confetti.style.setProperty('--drift', drift + 'px');
+                confetti.style.animationDelay = delay + 's';
+                
+                if (shape === 'circle') {
+                    confetti.style.width = size + 'px';
+                    confetti.style.height = size + 'px';
+                    confetti.style.backgroundColor = color;
+                } else if (shape === 'square') {
+                    confetti.style.width = size + 'px';
+                    confetti.style.height = size + 'px';
+                    confetti.style.backgroundColor = color;
+                    confetti.style.borderRadius = '2px';
+                }
+                
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => {
+                    if (confetti && confetti.parentNode) {
+                        confetti.parentNode.removeChild(confetti);
+                    }
+                }, (duration + delay) * 1000 + 500);
+            }
+        }
+
+        function showCelebrationPopup() {
+            const randomMessage = celebrationMessages[Math.floor(Math.random() * celebrationMessages.length)];
+            
+            const emojiElement = document.getElementById('celebrationEmoji');
+            const titleElement = document.getElementById('celebrationTitle');
+            const messageElement = document.getElementById('celebrationMessage');
+            
+            if (emojiElement) emojiElement.textContent = randomMessage.emoji;
+            if (titleElement) titleElement.textContent = randomMessage.title;
+            if (messageElement) messageElement.textContent = randomMessage.message;
+            
+            const popup = document.getElementById('celebrationPopup');
+            if (popup) {
+                popup.classList.remove('hidden');
+            }
+            
+            setTimeout(() => {
+                createConfetti();
+            }, 300);
+            
+            setTimeout(() => {
+                closeCelebrationPopup();
+            }, 5000);
+        }
+        
+        function closeCelebrationPopup() {
+            const popup = document.getElementById('celebrationPopup');
+            if (popup && !popup.classList.contains('hidden')) {
+                const popupContent = popup.querySelector('.celebration-popup');
+                if (popupContent) {
+                    popupContent.style.animation = 'celebrationSlideOut 0.4s ease-in forwards';
+                }
+                
+                setTimeout(() => {
+                    popup.classList.add('hidden');
+                    if (popupContent) {
+                        popupContent.style.animation = '';
+                    }
+                }, 400);
+            }
+        }
+
+        function openIncomeModal() {
+            const monthKey = getMonthKey();
+            const incomes = data.incomes[monthKey] || {};
+            
+            const salaryS = incomes.salaryS ? `R$ ${incomes.salaryS.toFixed(2).replace('.', ',')}` : '';
+            const salaryL = incomes.salaryL ? `R$ ${incomes.salaryL.toFixed(2).replace('.', ',')}` : '';
+            
+            const salarySElement = document.getElementById('salaryS');
+            const salaryLElement = document.getElementById('salaryL');
+            
+            if (salarySElement) salarySElement.value = salaryS;
+            if (salaryLElement) salaryLElement.value = salaryL;
+            
+            const container = document.getElementById('otherIncomes');
+            if (container) {
+                container.innerHTML = '<div class="flex space-x-2"><input type="text" placeholder="Descrição" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500"><input type="text" placeholder="R$ 0,00" class="w-24 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500" oninput="formatCurrency(this)"></div>';
+                
+                if (incomes.others) {
+                    incomes.others.forEach(item => {
+                        addIncomeField(item.description, item.value);
+                    });
+                }
+            }
+            
+            showModal('incomeModal');
+        }
+
+        function closeIncomeModal() {
+            hideModal('incomeModal');
+        }
+
+        function addIncomeField(description = '', value = '') {
+            const container = document.getElementById('otherIncomes');
+            if (!container) return;
+            
+            const div = document.createElement('div');
+            div.className = 'flex space-x-2';
+            const formattedValue = value ? `R$ ${value.toFixed(2).replace('.', ',')}` : '';
+            div.innerHTML = `
+                <input type="text" placeholder="Descrição" value="${description}" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                <input type="text" placeholder="R$ 0,00" value="${formattedValue}" class="w-24 border border-gray-300 rounded-lg px-3 py-2" oninput="formatCurrency(this)">
+                <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-600 px-2">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function saveIncome() {
+            setButtonLoading('saveIncomeBtn', true);
+            
+            try {
+                const monthKey = getMonthKey();
+                if (!data.incomes[monthKey]) data.incomes[monthKey] = {};
+                
+                const salarySElement = document.getElementById('salaryS');
+                const salaryLElement = document.getElementById('salaryL');
+                
+                const salaryS = salarySElement ? parseCurrency(salarySElement.value) : 0;
+                const salaryL = salaryLElement ? parseCurrency(salaryLElement.value) : 0;
+                
+                data.incomes[monthKey].salaryS = salaryS;
+                data.incomes[monthKey].salaryL = salaryL;
+                
+                const otherIncomes = [];
+                const incomeRows = document.querySelectorAll('#otherIncomes > div');
+                incomeRows.forEach(row => {
+                    const inputs = row.querySelectorAll('input');
+                    if (inputs.length >= 2 && inputs[0].value && inputs[1].value) {
+                        otherIncomes.push({
+                            description: inputs[0].value,
+                            value: parseCurrency(inputs[1].value)
+                        });
+                    }
+                });
+                data.incomes[monthKey].others = otherIncomes;
+                
+                replicateSalaries(salaryS, salaryL);
+                
+                saveData();
+                updateDisplay();
+                
+                showNotification('Receitas salvas com sucesso!', 'success');
+                closeIncomeModal();
+            } catch (error) {
+                showNotification('Erro ao salvar receitas', 'error');
+                console.error('Error saving income:', error);
+            } finally {
+                setButtonLoading('saveIncomeBtn', false);
+            }
+        }
+
+        function replicateSalaries(salaryS, salaryL) {
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth();
+            
+            for (let year = currentYear; year <= 2050; year++) {
+                const startMonth = (year === currentYear) ? currentMonth : 0;
+                const endMonth = (year === 2050) ? 11 : 11;
+                
+                for (let month = startMonth; month <= endMonth; month++) {
+                    const monthKey = `${year}-${month}`;
+                    if (!data.incomes[monthKey]) data.incomes[monthKey] = {};
+                    
+                    data.incomes[monthKey].salaryS = salaryS;
+                    data.incomes[monthKey].salaryL = salaryL;
+                }
+            }
+        }
+
+        function toggleQuickTypeDropdown() {
+            const dropdown = document.getElementById('quickTypeDropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('hidden');
+            }
+        }
+
+        function updateQuickTypeDisplay() {
+            const types = [];
+            const fixedCheckbox = document.getElementById('quickTypeFixed');
+            const installmentCheckbox = document.getElementById('quickTypeInstallment');
+            const sharedCheckbox = document.getElementById('quickTypeShared');
+            
+            if (fixedCheckbox && fixedCheckbox.checked) types.push('Fixa');
+            if (installmentCheckbox && installmentCheckbox.checked) types.push('Parcelada');
+            if (sharedCheckbox && sharedCheckbox.checked) types.push('Compartilhada');
+            
+            const display = document.getElementById('quickTypeDisplay');
+            if (display) {
+                if (types.length > 0) {
+                    display.textContent = types.join(' + ');
+                } else {
+                    display.textContent = 'Selecionar tipo';
+                }
+            }
+        }
+
+        function toggleExpenseTypeDropdown() {
+            const dropdown = document.getElementById('expenseTypeDropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('hidden');
+            }
+        }
+
+        function updateExpenseTypeDisplay() {
+            const types = [];
+            const fixedCheckbox = document.getElementById('typeFixed');
+            const installmentCheckbox = document.getElementById('typeInstallment');
+            const sharedCheckbox = document.getElementById('typeShared');
+            
+            if (fixedCheckbox && fixedCheckbox.checked) types.push('Fixa');
+            if (installmentCheckbox && installmentCheckbox.checked) types.push('Parcelada');
+            if (sharedCheckbox && sharedCheckbox.checked) types.push('Compartilhada');
+            
+            const display = document.getElementById('expenseTypeDisplay');
+            if (display) {
+                if (types.length > 0) {
+                    display.textContent = types.join(' + ');
+                } else {
+                    display.textContent = 'Selecionar tipo';
+                }
+            }
+            
+            toggleSharedOptions();
+        }
+
+        function toggleQuickInstallmentOptions() {
+            const checkbox = document.getElementById('quickTypeInstallment');
+            const options = document.getElementById('quickInstallmentOptions');
+            
+            if (checkbox && options) {
+                if (checkbox.checked) {
+                    options.classList.remove('hidden');
+                } else {
+                    options.classList.add('hidden');
+                }
+            }
+        }
+
+        function toggleQuickSharedOptions() {
+            const checkbox = document.getElementById('quickTypeShared');
+            const options = document.getElementById('quickSharedOptions');
+            
+            if (checkbox && options) {
+                if (checkbox.checked) {
+                    options.classList.remove('hidden');
+                } else {
+                    options.classList.add('hidden');
+                }
+            }
+        }
+
+        function openExpenseModal() {
+            // Reset form
+            const expenseValue = document.getElementById('expenseValue');
+            const expenseCategory = document.getElementById('expenseCategory');
+            const expensePerson = document.getElementById('expensePerson');
+            const typeFixed = document.getElementById('typeFixed');
+            const typeInstallment = document.getElementById('typeInstallment');
+            const typeShared = document.getElementById('typeShared');
+            const expenseNote = document.getElementById('expenseNote');
+            const sharedOptions = document.getElementById('sharedOptions');
+            const installmentOptions = document.getElementById('installmentOptions');
+            const installmentCount = document.getElementById('installmentCount');
+            
+            if (expenseValue) expenseValue.value = '';
+            if (expenseCategory) expenseCategory.value = '';
+            if (expensePerson) expensePerson.value = '';
+            if (typeFixed) typeFixed.checked = false;
+            if (typeInstallment) typeInstallment.checked = false;
+            if (typeShared) typeShared.checked = false;
+            if (expenseNote) expenseNote.value = '';
+            if (sharedOptions) sharedOptions.classList.add('hidden');
+            if (installmentOptions) installmentOptions.classList.add('hidden');
+            if (installmentCount) installmentCount.value = '';
+            
+            const sharedType = document.getElementById('sharedType');
+            const equalOptions = document.getElementById('equalOptions');
+            const proportionalOptions = document.getElementById('proportionalOptions');
+            
+            if (sharedType) sharedType.value = 'equal';
+            if (equalOptions) equalOptions.classList.remove('hidden');
+            if (proportionalOptions) proportionalOptions.classList.add('hidden');
+            
+            const equalPeople = document.getElementById('equalPeople');
+            const proportionalPeople = document.getElementById('proportionalPeople');
+            
+            if (equalPeople) {
+                equalPeople.innerHTML = '';
+            }
+            if (proportionalPeople) {
+                proportionalPeople.innerHTML = '';
+            }
+            
+            const expenseModalTitle = document.getElementById('expenseModalTitle');
+            if (expenseModalTitle) {
+                expenseModalTitle.textContent = 'Incluir Despesa';
+            }
+            
+            updateExpenseTypeDisplay();
+            
+            showModal('expenseModal');
+        }
+
+        function closeExpenseModal() {
+            const expenseModal = document.getElementById('expenseModal');
+            if (expenseModal) {
+                expenseModal.removeAttribute('data-editing-id');
+                expenseModal.removeAttribute('data-editing-installment-id');
+            }
+            
+            hideModal('expenseModal');
+        }
+
+        function closeExpenseModalOnOutsideClick(event) {
+            if (event.target === event.currentTarget) {
+                const expenseModal = document.getElementById('expenseModal');
+                if (expenseModal) {
+                    expenseModal.classList.add('hidden');
+                    expenseModal.classList.remove('flex');
+                }
+            }
+        }
+
+        function toggleSharedOptions() {
+            const sharedCheckbox = document.getElementById('typeShared');
+            const installmentCheckbox = document.getElementById('typeInstallment');
+            const sharedOptions = document.getElementById('sharedOptions');
+            const installmentOptions = document.getElementById('installmentOptions');
+            
+            if (sharedCheckbox && sharedOptions) {
+                if (sharedCheckbox.checked) {
+                    sharedOptions.classList.remove('hidden');
+                } else {
+                    sharedOptions.classList.add('hidden');
+                }
+            }
+            
+            if (installmentCheckbox && installmentOptions) {
+                if (installmentCheckbox.checked) {
+                    installmentOptions.classList.remove('hidden');
+                } else {
+                    installmentOptions.classList.add('hidden');
+                }
+            }
+        }
+
+        function getSharedData(isQuick = false) {
+            const prefix = isQuick ? 'quick' : '';
+            const sharedTypeElement = document.getElementById(`${prefix}SharedType`);
+            
+            if (!sharedTypeElement) return null;
+            
+            const sharedType = sharedTypeElement.value;
+            
+            if (sharedType === 'equal') {
+                const peopleInputs = document.querySelectorAll(`#${prefix}EqualPeople input[type="text"]`);
+                const people = [];
+                peopleInputs.forEach(input => {
+                    if (input.value.trim()) {
+                        people.push(input.value.trim());
+                    }
+                });
+                
+                return {
+                    type: 'equal',
+                    people: people
+                };
+            } else if (sharedType === 'proportional') {
+                const peopleRows = document.querySelectorAll(`#${prefix}ProportionalPeople .flex`);
+                const people = [];
+                peopleRows.forEach(row => {
+                    const nameInput = row.querySelector('input[placeholder="Nome da pessoa"]');
+                    const valueInput = row.querySelector('input[placeholder="R$ 0,00"]');
+                    if (nameInput && valueInput && nameInput.value.trim() && valueInput.value) {
+                        people.push({
+                            name: nameInput.value.trim(),
+                            value: parseCurrency(valueInput.value)
+                        });
+                    }
+                });
+                
+                return {
+                    type: 'proportional',
+                    people: people
+                };
+            }
+            
+            return null;
+        }
+
+        function validateSharedExpense(sharedData, totalValue) {
+            if (!sharedData || !totalValue || totalValue <= 0) {
+                return { valid: false, message: 'Dados de compartilhamento inválidos' };
+            }
+            
+            if (sharedData.type === 'equal') {
+                if (!sharedData.people || !Array.isArray(sharedData.people) || sharedData.people.length === 0) {
+                    return { valid: false, message: 'Adicione pelo menos uma pessoa para compartilhar' };
+                }
+                
+                const validPeople = sharedData.people.filter(person => person && typeof person === 'string' && person.trim() !== '');
+                if (validPeople.length === 0) {
+                    return { valid: false, message: 'Adicione pelo menos uma pessoa com nome válido' };
+                }
+            } else if (sharedData.type === 'proportional') {
+                if (!sharedData.people || !Array.isArray(sharedData.people) || sharedData.people.length === 0) {
+                    return { valid: false, message: 'Adicione pelo menos uma pessoa com valor' };
+                }
+                
+                const validPeople = sharedData.people.filter(person => 
+                    person && 
+                    person.name && 
+                    typeof person.name === 'string' && 
+                    person.name.trim() !== '' &&
+                    person.value &&
+                    typeof person.value === 'number' &&
+                    person.value > 0
+                );
+                
+                if (validPeople.length === 0) {
+                    return { valid: false, message: 'Adicione pelo menos uma pessoa com nome e valor válidos' };
+                }
+                
+                const othersTotal = validPeople.reduce((sum, person) => {
+                    return sum + (person.value || 0);
+                }, 0);
+                
+                if (othersTotal >= totalValue) {
+                    return { valid: false, message: 'Os valores das outras pessoas não podem ser maiores ou iguais ao valor total' };
+                }
+                
+                if (othersTotal <= 0) {
+                    return { valid: false, message: 'Os valores das outras pessoas devem ser maiores que zero' };
+                }
+            }
+            
+            return { valid: true };
+        }
+
+        function saveExpense() {
+            setButtonLoading('saveExpenseBtn', true);
+            
+            try {
+                const expenseValueElement = document.getElementById('expenseValue');
+                const expenseCategoryElement = document.getElementById('expenseCategory');
+                const expensePersonElement = document.getElementById('expensePerson');
+                const expenseNoteElement = document.getElementById('expenseNote');
+                const expenseModal = document.getElementById('expenseModal');
+                
+                if (!expenseValueElement || !expenseCategoryElement) {
+                    showNotification('Erro: elementos do formulário não encontrados', 'error');
+                    return;
+                }
+                
+                const value = parseCurrency(expenseValueElement.value);
+                const category = expenseCategoryElement.value;
+                const person = expensePersonElement ? expensePersonElement.value : '';
+                const note = expenseNoteElement ? expenseNoteElement.value : '';
+                
+                const editingId = expenseModal ? expenseModal.getAttribute('data-editing-id') : null;
+                const editingInstallmentId = expenseModal ? expenseModal.getAttribute('data-editing-installment-id') : null;
+                
+                if (!value || value <= 0) {
+                    if (editingId) {
+                        const monthKey = getMonthKey();
+                        if (data.expenses[monthKey]) {
+                            // Find the expense to check if it's fixed
+                            const expenseToRemove = data.expenses[monthKey].find(exp => exp.id == editingId);
+                            
+                            // Remove from current month
+                            data.expenses[monthKey] = data.expenses[monthKey].filter(exp => exp.id != editingId);
+                            
+                            // If it's a fixed expense, remove from future months only
+                            if (expenseToRemove && expenseToRemove.type && expenseToRemove.type.includes('Fixa')) {
+                                removeFixedExpenseFromFutureMonths(expenseToRemove);
+                                showNotification('Despesa fixa removida do mês atual e futuros!', 'success');
+                            } else {
+                                showNotification('Despesa removida com sucesso!', 'success');
+                            }
+                        }
+                        saveData();
+                        updateDisplay();
+                        closeExpenseModal();
+                        return;
+                    } else if (editingInstallmentId) {
+                        const installmentToRemove = data.installments.find(inst => inst.id == parseInt(editingInstallmentId));
+                        if (installmentToRemove && installmentToRemove.sharedData) {
+                            showNotification('Parcelamento compartilhado removido - todas as parcelas foram excluídas!', 'success');
+                        }
+                        
+                        data.installments = data.installments.filter(inst => inst.id != parseInt(editingInstallmentId));
+                        saveData();
+                        updateDisplay();
+                        showNotification('Parcelamento removido com sucesso!', 'success');
+                        closeExpenseModal();
+                        return;
+                    } else {
+                        showNotification('Por favor, insira um valor válido', 'error');
+                        return;
+                    }
+                }
+                
+                if (!category) {
+                    showNotification('Por favor, selecione uma categoria', 'error');
+                    return;
+                }
+                
+                const types = [];
+                const typeFixed = document.getElementById('typeFixed');
+                const typeInstallment = document.getElementById('typeInstallment');
+                const typeShared = document.getElementById('typeShared');
+                
+                if (typeFixed && typeFixed.checked) types.push('Fixa');
+                if (typeInstallment && typeInstallment.checked) types.push('Parcelada');
+                if (typeShared && typeShared.checked) types.push('Compartilhada');
+                
+                const typeText = types.length > 0 ? types.join(' + ') : '';
+                
+                let sharedData = null;
+                if (types.includes('Compartilhada')) {
+                    sharedData = getSharedData(false);
+                    const validation = validateSharedExpense(sharedData, value);
+                    if (!validation.valid) {
+                        showNotification(validation.message, 'error');
+                        return;
+                    }
+                }
+                
+                if (editingInstallmentId) {
+                    const installment = data.installments.find(inst => inst.id == parseInt(editingInstallmentId));
+                    if (installment) {
+                        installment.totalValue = value;
+                        installment.category = category;
+                        installment.note = note;
+                        installment.person = person;
+                        
+                        const installmentCountElement = document.getElementById('installmentCount');
+                        installment.installments = installmentCountElement ? parseInt(installmentCountElement.value) || 1 : 1;
+                        installment.sharedData = sharedData;
+                    }
+                    
+                    saveData();
+                    updateDisplay();
+                    showNotification('Parcelamento atualizado com sucesso!', 'success');
+                    closeExpenseModal();
+                    return;
+                } else if (editingId) {
+                    const monthKey = getMonthKey();
+                    const expenses = data.expenses[monthKey] || [];
+                    const expenseIndex = expenses.findIndex(exp => exp.id == editingId);
+                    
+                    if (expenseIndex !== -1) {
+                        const expense = expenses[expenseIndex];
+                        expense.value = value;
+                        expense.category = category;
+                        expense.person = person;
+                        expense.type = typeText;
+                        expense.note = note;
+                        expense.sharedData = sharedData;
+                    }
+                    
+                    saveData();
+                    updateDisplay();
+                    showNotification('Despesa atualizada com sucesso!', 'success');
+                    closeExpenseModal();
+                    return;
+                } else {
+                    const expense = {
+                        id: Date.now(),
+                        value: value,
+                        category: category,
+                        person: person,
+                        type: typeText,
+                        note: note,
+                        date: new Date().toISOString(),
+                        sharedData: sharedData
+                    };
+                    
+                    if (types.includes('Parcelada')) {
+                        const installmentCountElement = document.getElementById('installmentCount');
+                        const installments = installmentCountElement ? parseInt(installmentCountElement.value) || 1 : 1;
+                        
+                        data.installments.push({
+                            id: Date.now(),
+                            totalValue: value,
+                            installments: installments,
+                            category: category,
+                            note: note,
+                            person: person,
+                            startDate: new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).toISOString(),
+                            sharedData: sharedData
+                        });
+                        showNotification('Parcelamento criado com sucesso!', 'success');
+                    } else {
+                        const monthKey = getMonthKey();
+                        if (!data.expenses[monthKey]) data.expenses[monthKey] = [];
+                        data.expenses[monthKey].push(expense);
+                        
+                        if (types.includes('Fixa')) {
+                            replicateFixedExpense(expense);
+                        }
+                        showNotification('Despesa adicionada com sucesso!', 'success');
+                    }
+                    
+                    saveData();
+                    updateDisplay();
+                    closeExpenseModal();
+                }
+            } catch (error) {
+                showNotification('Erro ao salvar despesa', 'error');
+                console.error('Error saving expense:', error);
+            } finally {
+                setButtonLoading('saveExpenseBtn', false);
+            }
+        }
+
+        function replicateFixedExpense(expense) {
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth();
+            
+            for (let year = currentYear; year <= 2050; year++) {
+                const startMonth = (year === currentYear) ? currentMonth + 1 : 0;
+                const endMonth = (year === 2050) ? 11 : 11;
+                
+                for (let month = startMonth; month <= endMonth; month++) {
+                    const monthKey = `${year}-${month}`;
+                    if (!data.expenses[monthKey]) data.expenses[monthKey] = [];
+                    
+                    const replicatedExpense = {
+                        ...expense,
+                        id: Date.now() + Math.random()
+                    };
+                    data.expenses[monthKey].push(replicatedExpense);
+                }
+            }
+        }
+
+        function removeFixedExpenseFromFutureMonths(expense) {
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth();
+            
+            // Remove from future months only (current month + 1 onwards)
+            for (let year = currentYear; year <= 2050; year++) {
+                const startMonth = (year === currentYear) ? currentMonth + 1 : 0;
+                const endMonth = (year === 2050) ? 11 : 11;
+                
+                for (let month = startMonth; month <= endMonth; month++) {
+                    const monthKey = `${year}-${month}`;
+                    if (data.expenses[monthKey]) {
+                        // Remove expenses that match the same category, note, person, and value
+                        data.expenses[monthKey] = data.expenses[monthKey].filter(exp => {
+                            return !(
+                                exp.category === expense.category &&
+                                exp.note === expense.note &&
+                                exp.person === expense.person &&
+                                exp.value === expense.value &&
+                                exp.type && exp.type.includes('Fixa')
+                            );
+                        });
+                    }
+                }
+            }
+        }
+
+        function isInstallmentActiveInMonth(installment, targetDate) {
+            if (!installment || !installment.startDate || !installment.installments) {
+                return false;
+            }
+            
+            const monthsElapsed = getMonthsElapsed(installment.startDate, targetDate);
+            
+            return monthsElapsed >= 0 && monthsElapsed < installment.installments;
+        }
+
+        function getInstallmentValueForMonth(installment, targetDate) {
+            if (!installment || !installment.totalValue || !installment.installments) {
+                return 0;
+            }
+            
+            if (!isInstallmentActiveInMonth(installment, targetDate)) {
+                return 0;
+            }
+            
+            return parseFloat((installment.totalValue / installment.installments).toFixed(2));
+        }
+
+        function getCurrentInstallmentNumber(installment, targetDate) {
+            if (!installment || !installment.startDate) {
+                return 1;
+            }
+            
+            const monthsElapsed = getMonthsElapsed(installment.startDate, targetDate);
+            return Math.max(1, Math.min(installment.installments, monthsElapsed + 1));
+        }
+
+        function getRemainingInstallments(installment, targetDate) {
+            if (!installment || !installment.startDate || !installment.installments) {
+                return 0;
+            }
+            
+            const monthsElapsed = getMonthsElapsed(installment.startDate, targetDate);
+            const currentInstallment = monthsElapsed + 1;
+            return Math.max(0, installment.installments - currentInstallment);
+        }
+
+        function updateTransactionsList() {
+            // Clear any existing filters and show all transactions
+            const categoryFilter = document.getElementById('categoryFilter');
+            const typeFilter = document.getElementById('typeFilter');
+            
+            if (categoryFilter) categoryFilter.value = '';
+            if (typeFilter) typeFilter.value = '';
+            
+            // Use the filter function to display all transactions
+            filterTransactions();
+        }
+
+        function editExpense(expenseId) {
+            if (expenseId.startsWith('installment-')) {
+                const installmentId = expenseId.replace('installment-', '');
+                const installment = data.installments.find(inst => inst.id == installmentId);
+                
+                if (!installment) {
+                    showNotification('Parcelamento não encontrado', 'error');
+                    return;
+                }
+                
+                // Reset all form fields first
+                const typeFixed = document.getElementById('typeFixed');
+                const typeInstallment = document.getElementById('typeInstallment');
+                const typeShared = document.getElementById('typeShared');
+                
+                if (typeFixed) typeFixed.checked = false;
+                if (typeInstallment) typeInstallment.checked = false;
+                if (typeShared) typeShared.checked = false;
+                
+                // Fill form with installment data
+                const expenseValue = document.getElementById('expenseValue');
+                const expenseCategory = document.getElementById('expenseCategory');
+                const expensePerson = document.getElementById('expensePerson');
+                const expenseNote = document.getElementById('expenseNote');
+                const installmentCount = document.getElementById('installmentCount');
+                
+                if (expenseValue) expenseValue.value = `R$ ${installment.totalValue.toFixed(2).replace('.', ',')}`;
+                if (expenseCategory) expenseCategory.value = installment.category;
+                if (expensePerson) expensePerson.value = installment.person || '';
+                if (expenseNote) expenseNote.value = installment.note || '';
+                if (installmentCount) installmentCount.value = installment.installments;
+                if (typeInstallment) typeInstallment.checked = true;
+                
+                if (installment.sharedData && typeShared) {
+                    typeShared.checked = true;
+                    
+                    const sharedType = document.getElementById('sharedType');
+                    if (sharedType) sharedType.value = installment.sharedData.type;
+                    
+                    if (installment.sharedData.type === 'equal') {
+                        const equalPeople = document.getElementById('equalPeople');
+                        if (equalPeople) {
+                            equalPeople.innerHTML = '';
+                            installment.sharedData.people.forEach(person => {
+                                const div = document.createElement('div');
+                                div.className = 'flex space-x-2';
+                                div.innerHTML = `
+                                    <input type="text" placeholder="Nome da pessoa" value="${person}" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                                    <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-600 px-2">×</button>
+                                `;
+                                equalPeople.appendChild(div);
+                            });
+                        }
+                    } else if (installment.sharedData.type === 'proportional') {
+                        const proportionalPeople = document.getElementById('proportionalPeople');
+                        if (proportionalPeople) {
+                            proportionalPeople.innerHTML = '';
+                            installment.sharedData.people.forEach(personData => {
+                                const div = document.createElement('div');
+                                div.className = 'flex space-x-2';
+                                div.innerHTML = `
+                                    <input type="text" placeholder="Nome da pessoa" value="${personData.name}" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                                    <input type="text" placeholder="R$ 0,00" value="R$ ${personData.value.toFixed(2).replace('.', ',')}" class="w-24 border border-gray-300 rounded-lg px-3 py-2" oninput="formatCurrency(this); updateYourPortion()">
+                                    <button type="button" onclick="this.parentElement.remove(); updateYourPortion()" class="text-red-500 hover:text-red-600 px-2">×</button>
+                                `;
+                                proportionalPeople.appendChild(div);
+                            });
+                        }
+                    }
+                }
+                
+                updateExpenseTypeDisplay();
+                toggleSharedOptions();
+                toggleSharedType();
+                
+                const expenseModal = document.getElementById('expenseModal');
+                if (expenseModal) {
+                    expenseModal.setAttribute('data-editing-installment-id', installmentId);
+                }
+                
+                const expenseModalTitle = document.getElementById('expenseModalTitle');
+                if (expenseModalTitle) {
+                    expenseModalTitle.textContent = 'Editar Parcelamento';
+                }
+                
+                showModal('expenseModal');
+            } else {
+                const monthKey = getMonthKey();
+                const expenses = data.expenses[monthKey] || [];
+                const expense = expenses.find(exp => exp.id == expenseId);
+                
+                if (!expense) {
+                    showNotification('Despesa não encontrada', 'error');
+                    return;
+                }
+                
+                // Reset all form fields first
+                const typeFixed = document.getElementById('typeFixed');
+                const typeInstallment = document.getElementById('typeInstallment');
+                const typeShared = document.getElementById('typeShared');
+                
+                if (typeFixed) typeFixed.checked = false;
+                if (typeInstallment) typeInstallment.checked = false;
+                if (typeShared) typeShared.checked = false;
+                
+                // Fill form with expense data
+                const expenseValue = document.getElementById('expenseValue');
+                const expenseCategory = document.getElementById('expenseCategory');
+                const expensePerson = document.getElementById('expensePerson');
+                const expenseNote = document.getElementById('expenseNote');
+                
+                if (expenseValue) expenseValue.value = `R$ ${expense.value.toFixed(2).replace('.', ',')}`;
+                if (expenseCategory) expenseCategory.value = expense.category;
+                if (expensePerson) expensePerson.value = expense.person || '';
+                if (expenseNote) expenseNote.value = expense.note || '';
+                
+                if (expense.type) {
+                    const types = expense.type.split(' + ');
+                    if (typeFixed) typeFixed.checked = types.includes('Fixa');
+                    if (typeShared) typeShared.checked = types.includes('Compartilhada');
+                    
+                    if (expense.sharedData && typeShared.checked) {
+                        const sharedType = document.getElementById('sharedType');
+                        if (sharedType) sharedType.value = expense.sharedData.type;
+                        
+                        if (expense.sharedData.type === 'equal') {
+                            const equalPeople = document.getElementById('equalPeople');
+                            if (equalPeople) {
+                                equalPeople.innerHTML = '';
+                                expense.sharedData.people.forEach(person => {
+                                    const div = document.createElement('div');
+                                    div.className = 'flex space-x-2';
+                                    div.innerHTML = `
+                                        <input type="text" placeholder="Nome da pessoa" value="${person}" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                                        <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-600 px-2">×</button>
+                                    `;
+                                    equalPeople.appendChild(div);
+                                });
+                            }
+                        } else if (expense.sharedData.type === 'proportional') {
+                            const proportionalPeople = document.getElementById('proportionalPeople');
+                            if (proportionalPeople) {
+                                proportionalPeople.innerHTML = '';
+                                expense.sharedData.people.forEach(personData => {
+                                    const div = document.createElement('div');
+                                    div.className = 'flex space-x-2';
+                                    div.innerHTML = `
+                                        <input type="text" placeholder="Nome da pessoa" value="${personData.name}" class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                                        <input type="text" placeholder="R$ 0,00" value="R$ ${personData.value.toFixed(2).replace('.', ',')}" class="w-24 border border-gray-300 rounded-lg px-3 py-2" oninput="formatCurrency(this); updateYourPortion()">
+                                        <button type="button" onclick="this.parentElement.remove(); updateYourPortion()" class="text-red-500 hover:text-red-600 px-2">×</button>
+                                    `;
+                                    proportionalPeople.appendChild(div);
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                updateExpenseTypeDisplay();
+                toggleSharedOptions();
+                toggleSharedType();
+                
+                const expenseModal = document.getElementById('expenseModal');
+                if (expenseModal) {
+                    expenseModal.setAttribute('data-editing-id', expenseId);
+                }
+                
+                const expenseModalTitle = document.getElementById('expenseModalTitle');
+                if (expenseModalTitle) {
+                    expenseModalTitle.textContent = 'Editar Despesa';
+                }
+                
+                showModal('expenseModal');
+            }
+        }
+
+        function filterTransactions() {
+            const categoryFilter = document.getElementById('categoryFilter');
+            const typeFilter = document.getElementById('typeFilter');
+            const container = document.getElementById('transactionsList');
+            
+            if (!container) return;
+            
+            const monthKey = getMonthKey();
+            const expenses = data.expenses[monthKey] || [];
+            
+            // Get installment expenses for current month
+            const installmentExpenses = [];
+            data.installments.forEach(installment => {
+                if (isInstallmentActiveInMonth(installment, currentDate)) {
+                    const installmentValue = getInstallmentValueForMonth(installment, currentDate);
+                    const currentInstallmentNumber = getCurrentInstallmentNumber(installment, currentDate);
+                    const remainingInstallments = getRemainingInstallments(installment, currentDate);
+                    
+                    let displayNote = installment.note;
+                    
+                    installmentExpenses.push({
+                        id: `installment-${installment.id}`,
+                        value: installmentValue,
+                        category: installment.category,
+                        type: 'Parcelada',
+                        note: displayNote,
+                        person: installment.person,
+                        date: installment.startDate,
+                        isInstallment: true,
+                        sharedData: installment.sharedData,
+                        installmentInfo: {
+                            current: currentInstallmentNumber,
+                            total: installment.installments,
+                            remaining: remainingInstallments
+                        }
+                    });
+                }
+            });
+            
+            let allExpenses = [...expenses, ...installmentExpenses];
+            
+            // Apply filters
+            const selectedCategory = categoryFilter ? categoryFilter.value : '';
+            const selectedType = typeFilter ? typeFilter.value : '';
+            
+            if (selectedCategory) {
+                allExpenses = allExpenses.filter(expense => expense.category === selectedCategory);
+            }
+            
+            if (selectedType) {
+                allExpenses = allExpenses.filter(expense => {
+                    if (expense.type) {
+                        return expense.type.includes(selectedType);
+                    }
+                    return false;
+                });
+            }
+            
+            // Calculate total for category filter
+            let totalAmount = 0;
+            let showTotal = false;
+            
+            if (selectedCategory && !selectedType) {
+                showTotal = true;
+                totalAmount = allExpenses.reduce((sum, expense) => sum + (expense.value || 0), 0);
+            }
+            
+            if (allExpenses.length === 0) {
+                let emptyMessage = 'Nenhum lançamento encontrado';
+                if (selectedCategory || selectedType) {
+                    emptyMessage = 'Nenhum lançamento encontrado com os filtros selecionados';
+                } else {
+                    emptyMessage = 'Nenhum lançamento ainda';
+                }
+                container.innerHTML = `<div class="text-gray-500 text-center py-8">${emptyMessage}</div>`;
+                return;
+            }
+            
+            // Sort expenses
+            allExpenses.sort((a, b) => {
+                const aId = typeof a.id === 'string' ? parseInt(a.id.replace('installment-', '')) : a.id;
+                const bId = typeof b.id === 'string' ? parseInt(b.id.replace('installment-', '')) : b.id;
+                return bId - aId;
+            });
+            
+            // Build HTML with total if needed
+            let html = '';
+            
+            if (showTotal) {
+                html += `
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <div class="flex justify-between items-center">
+                            <div class="text-blue-700 font-medium">
+                                Total gasto em ${selectedCategory}:
+                            </div>
+                            <div class="text-xl font-bold text-blue-600">
+                                R$ ${totalAmount.toFixed(2).replace('.', ',')}
+                            </div>
+                        </div>
+                        <div class="text-sm text-blue-600 mt-1">
+                            ${allExpenses.length} ${allExpenses.length === 1 ? 'lançamento encontrado' : 'lançamentos encontrados'}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += allExpenses.map(expense => {
+                let typeBadges = '';
+                let sharedDetails = '';
+                
+                if (expense.type) {
+                    const types = expense.type.split(' + ');
+                    types.forEach(type => {
+                        if (type === 'Fixa') {
+                            typeBadges += '<div class="text-sm text-white font-bold mt-1 px-2 py-1 rounded bg-blue-500">📌 <strong>Fixa</strong></div>';
+                        } else if (type === 'Parcelada') {
+                            typeBadges += '<div class="text-sm text-white font-bold mt-1 px-2 py-1 rounded bg-orange-500">📊 <strong>Parcelada</strong></div>';
+                        } else if (type === 'Compartilhada') {
+                            typeBadges += '<div class="text-sm text-white font-bold mt-1 px-2 py-1 rounded bg-purple-500">👥 <strong>Compartilhada</strong></div>';
+                        }
+                    });
+                } else if (expense.isInstallment) {
+                    typeBadges += '<div class="text-sm text-white font-bold mt-1 px-2 py-1 rounded bg-orange-500">📊 <strong>Parcelada</strong></div>';
+                    
+                    if (expense.sharedData) {
+                        typeBadges += '<div class="text-sm text-white font-bold mt-1 px-2 py-1 rounded bg-purple-500">👥 <strong>Compartilhada</strong></div>';
+                    }
+                }
+                
+                if (expense.sharedData) {
+                    if (expense.sharedData.type === 'equal') {
+                        if (expense.isInstallment) {
+                            const installment = data.installments.find(inst => inst.id == expense.id.replace('installment-', ''));
+                            if (installment && installment.sharedData && installment.sharedData.people) {
+                                sharedDetails = `<div class="text-sm text-gray-600 mt-1">Dividido com: ${installment.sharedData.people.join(', ')}</div>`;
+                            }
+                        } else {
+                            sharedDetails = `<div class="text-sm text-gray-600 mt-1">Dividido com: ${expense.sharedData.people.join(', ')}</div>`;
+                        }
+                    } else if (expense.sharedData.type === 'proportional') {
+                        if (expense.isInstallment) {
+                            const installment = data.installments.find(inst => inst.id == expense.id.replace('installment-', ''));
+                            if (installment && installment.sharedData && installment.sharedData.people) {
+                                const peopleText = installment.sharedData.people.map(p => `${p.name}: R$ ${p.value.toFixed(2).replace('.', ',')}`).join(', ');
+                                sharedDetails = `<div class="text-sm text-gray-600 mt-1">Proporcional: ${peopleText}</div>`;
+                            }
+                        } else {
+                            const peopleText = expense.sharedData.people.map(p => `${p.name}: R$ ${p.value.toFixed(2).replace('.', ',')}`).join(', ');
+                            sharedDetails = `<div class="text-sm text-gray-600 mt-1">Proporcional: ${peopleText}</div>`;
+                        }
+                    }
+                }
+                
+                const installmentInfo = '';
+                const personInfo = expense.person ? `<div class="text-sm text-gray-600 mt-1">${expense.person}</div>` : '';
+                
+                return `
+                    <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-blue-500">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="font-semibold text-gray-800">${expense.category}</h4>
+                                    <span class="text-lg font-bold text-blue-600">R$ ${expense.value.toFixed(2).replace('.', ',')}</span>
+                                </div>
+                                ${expense.note ? `<div class="text-sm text-gray-600 mt-1">${expense.note}</div>` : ''}
+                                ${personInfo}
+                                ${sharedDetails}
+                                ${installmentInfo}
+                                <div class="flex flex-wrap gap-1 mt-2">
+                                    ${typeBadges}
+                                </div>
+                            </div>
+                            <div class="ml-4 flex space-x-2">
+                                <button onclick="editExpense('${expense.id}')" class="text-blue-500 hover:text-blue-600 p-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = html;
+        }
+
+        function updateInstallments() {
+            const activeInstallments = getActiveInstallments();
+            const activeInstallmentsElement = document.getElementById('activeInstallments');
+            
+            if (activeInstallmentsElement) {
+                const count = activeInstallments.length;
+                activeInstallmentsElement.textContent = `${count} ${count === 1 ? 'ativa' : 'ativas'}`;
+            }
+        }
+
+        function openInstallmentsModal() {
+            const activeInstallments = getActiveInstallments();
+            const container = document.getElementById('installmentsList');
+            
+            if (!container) return;
+            
+            if (activeInstallments.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-8">Nenhum parcelamento ativo</div>';
+            } else {
+                container.innerHTML = activeInstallments.map(installment => {
+                    const currentInstallment = getCurrentInstallmentNumber(installment, currentDate);
+                    const remaining = getRemainingInstallments(installment, currentDate);
+                    const monthlyValue = getInstallmentValueForMonth(installment, currentDate);
+                    
+                    let valueDisplay = `R$ ${monthlyValue.toFixed(2).replace('.', ',')}`;
+                    let sharedInfo = '';
+                    
+                    // Calculate per-person value for shared installments
+                    if (installment.sharedData) {
+                        if (installment.sharedData.type === 'equal' && installment.sharedData.people) {
+                            const totalPeople = installment.sharedData.people.length + 1;
+                            const perPersonValue = monthlyValue / totalPeople;
+                            valueDisplay = `R$ ${perPersonValue.toFixed(2).replace('.', ',')} por pessoa`;
+                            sharedInfo = `<div class="text-sm text-purple-600 mt-1">Dividido com: ${installment.sharedData.people.join(', ')}</div>`;
+                        } else if (installment.sharedData.type === 'proportional' && installment.sharedData.people) {
+                            let othersTotal = 0;
+                            installment.sharedData.people.forEach(personData => {
+                                if (personData && personData.value && installment.totalValue > 0) {
+                                    othersTotal += (personData.value / installment.totalValue) * monthlyValue;
+                                }
+                            });
+                            const yourPart = monthlyValue - othersTotal;
+                            valueDisplay = `R$ ${yourPart.toFixed(2).replace('.', ',')} (sua parte)`;
+                            const peopleText = installment.sharedData.people.map(p => {
+                                const personMonthlyValue = (p.value / installment.totalValue) * monthlyValue;
+                                return `${p.name}: R$ ${personMonthlyValue.toFixed(2).replace('.', ',')}`;
+                            }).join(', ');
+                            sharedInfo = `<div class="text-sm text-purple-600 mt-1">Outros: ${peopleText}</div>`;
+                        }
+                    }
+                    
+                    const remainingText = remaining > 0 ? `${remaining} restantes` : 'Finalizado';
+                    
+                    return `
+                        <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-orange-500">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">${installment.category}</h4>
+                                    ${installment.note ? `<div class="text-sm text-gray-600">${installment.note}</div>` : ''}
+                                    <div class="text-sm text-orange-600 mt-1">
+                                        Parcela ${currentInstallment}/${installment.installments} - ${remainingText}
+                                    </div>
+                                    <div class="text-sm text-gray-600">
+                                        Valor mensal: ${valueDisplay}
+                                    </div>
+                                    ${sharedInfo}
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-lg font-bold text-orange-600">
+                                        R$ ${installment.totalValue.toFixed(2).replace('.', ',')}
+                                    </div>
+                                    <div class="text-sm text-gray-500">Total</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            showModal('installmentsModal');
+        }
+
+        function closeInstallmentsModal() {
+            hideModal('installmentsModal');
+        }
+
+        function saveQuickExpense() {
+            const valueElement = document.getElementById('quickExpenseValue');
+            const categoryElement = document.getElementById('quickExpenseCategory');
+            const personElement = document.getElementById('quickExpensePerson');
+            const noteElement = document.getElementById('quickExpenseNote');
+            
+            if (!valueElement || !categoryElement) {
+                showNotification('Erro: elementos do formulário não encontrados', 'error');
+                return;
+            }
+            
+            const value = parseCurrency(valueElement.value);
+            const category = categoryElement.value;
+            const person = personElement ? personElement.value : '';
+            const note = noteElement ? noteElement.value : '';
+            
+            if (!value || value <= 0) {
+                showNotification('Por favor, insira um valor válido', 'error');
+                return;
+            }
+            
+            if (!category) {
+                showNotification('Por favor, selecione uma categoria', 'error');
+                return;
+            }
+            
+            const types = [];
+            const fixedCheckbox = document.getElementById('quickTypeFixed');
+            const installmentCheckbox = document.getElementById('quickTypeInstallment');
+            const sharedCheckbox = document.getElementById('quickTypeShared');
+            
+            if (fixedCheckbox && fixedCheckbox.checked) types.push('Fixa');
+            if (installmentCheckbox && installmentCheckbox.checked) types.push('Parcelada');
+            if (sharedCheckbox && sharedCheckbox.checked) types.push('Compartilhada');
+            
+            const typeText = types.length > 0 ? types.join(' + ') : '';
+            
+            let sharedData = null;
+            if (types.includes('Compartilhada')) {
+                sharedData = getSharedData(true);
+                const validation = validateSharedExpense(sharedData, value);
+                if (!validation.valid) {
+                    showNotification(validation.message, 'error');
+                    return;
+                }
+            }
+            
+            const expense = {
+                id: Date.now(),
+                value: value,
+                category: category,
+                person: person,
+                type: typeText,
+                note: note,
+                date: new Date().toISOString(),
+                sharedData: sharedData
+            };
+            
+            if (types.includes('Parcelada')) {
+                const installmentCountElement = document.getElementById('quickInstallmentCount');
+                const installments = installmentCountElement ? parseInt(installmentCountElement.value) || 1 : 1;
+                
+                data.installments.push({
+                    id: Date.now(),
+                    totalValue: value,
+                    installments: installments,
+                    category: category,
+                    note: note,
+                    person: person,
+                    startDate: new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).toISOString(),
+                    sharedData: sharedData
+                });
+                showNotification('Parcelamento criado com sucesso!', 'success');
+            } else {
+                const monthKey = getMonthKey();
+                if (!data.expenses[monthKey]) data.expenses[monthKey] = [];
+                data.expenses[monthKey].push(expense);
+                
+                if (types.includes('Fixa')) {
+                    replicateFixedExpense(expense);
+                }
+                showNotification('Despesa adicionada com sucesso!', 'success');
+            }
+            
+            // Clear form
+            valueElement.value = '';
+            categoryElement.value = '';
+            if (personElement) personElement.value = '';
+            if (noteElement) noteElement.value = '';
+            
+            // Reset checkboxes
+            if (fixedCheckbox) fixedCheckbox.checked = false;
+            if (installmentCheckbox) installmentCheckbox.checked = false;
+            if (sharedCheckbox) sharedCheckbox.checked = false;
+            
+            // Hide options
+            const installmentOptions = document.getElementById('quickInstallmentOptions');
+            const sharedOptions = document.getElementById('quickSharedOptions');
+            if (installmentOptions) installmentOptions.classList.add('hidden');
+            if (sharedOptions) sharedOptions.classList.add('hidden');
+            
+            updateQuickTypeDisplay();
+            
+            saveData();
+            updateDisplay();
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9763bb9ed4aef1dd',t:'MTc1NjM4MzMxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
